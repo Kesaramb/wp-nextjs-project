@@ -1,0 +1,104 @@
+{
+  "name": "WordPress to Vercel Revalidation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wordpress-update",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "webhookId": "wordpress-update"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[\"post_status\"]}}",
+              "operation": "equal",
+              "value2": "publish"
+            }
+          ]
+        }
+      },
+      "name": "Check if Published",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://your-nextjs-site.com/api/revalidate",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "secret",
+              "value": "YOUR_REVALIDATION_SECRET"
+            }
+          ]
+        },
+        "jsonParameters": true,
+        "bodyParametersJson": "={\n  \"type\": \"{{$json[\"post_type\"]}}\",\n  \"slug\": \"{{$json[\"post_name\"]}}\"\n}",
+        "options": {}
+      },
+      "name": "Trigger Next.js Revalidation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [650, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"success\": true, \"message\": \"Revalidation triggered\"}",
+        "options": {}
+      },
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [850, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Check if Published",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Published": {
+      "main": [
+        [
+          {
+            "node": "Trigger Next.js Revalidation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Next.js Revalidation": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
